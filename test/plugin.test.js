@@ -1123,13 +1123,13 @@ test("the registered Inkling entry carries the agent window, the output cap and 
           const url = typeof req === "string" ? req : req.url
           if (String(url).endsWith("/models")) return jsonResponse({ data: [{ id: INKLING }] })
           return jsonResponse(
-            { error: { message: "max_tokens=999999999 cannot be greater than max_model_len=262144." } },
+            { error: { message: "max_tokens=999999999 cannot be greater than max_model_len=409600." } },
             400,
           )
         }, () => h.config(cfg)),
       )
       const entry = cfg.provider.tanzu.models[INKLING]
-      assert.deepEqual(entry.limit, { context: 131072, output: 32768 })
+      assert.deepEqual(entry.limit, { context: 262144, output: 32768 })
       assert.equal(entry.reasoning, true)
       assert.deepEqual(entry.options, { reasoningEffort: "low" })
       assert.equal(entry.attachment, true)
