@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.1] — 2026-11-29
+
+### Changed
+- **Inkling 2 Mini agent window 131072 → 262144**; served context in the row
+  262144 → 409600 (the NDC tile's new `max_model_len`). Output 32768 and the
+  default `reasoning_effort: low` are unchanged. On 2026-11-29 a coding-agent
+  probe with real vLLM source files read through tool calls (parameter-default
+  lookup, which-file-defines-function, multi-step edit) scored flat from 63K to
+  223K prompt tokens (10/10, 10/10, 8-10/10) and flat to 899K on a 1M side
+  port. Decode on short agent answers falls from ~200 tok/s at 64K to ~130 at
+  225K and 86 at 400K, and a cold prefix rebuild takes ~28 s at 215K and ~80 s
+  at 400K, so the agent plans with 262144 and the full served window is an
+  operator opt-in (on Cloud Foundry, the buildpack's `OPENCODE_TANZU_CONTEXT`).
+  A smaller served limit still wins.
+
 ## [0.6.0] — 2026-11-25
 
 ### Added

@@ -461,14 +461,22 @@ const INKLING = "thinkingmachines/Inkling-2-Mini"
 // hit the cap while still reasoning came back empty.
 test("Inkling plans with the agent window, not the served one", () => {
   const out = resolveModels([{ id: INKLING, max_model_len: 262144 }])
-  assert.deepEqual(out[INKLING].limit, { context: 131072, output: 32768 })
+  assert.deepEqual(out[INKLING].limit, { context: 262144, output: 32768 })
   assert.equal(out[INKLING].tool_call, true)
   assert.equal(out[INKLING].attachment, true)
   assert.deepEqual(out[INKLING].options, { reasoning_effort: "low" })
 })
 
 test("the agent window applies without a probe result too", () => {
-  assert.deepEqual(resolveModels([{ id: INKLING }])[INKLING].limit, { context: 131072, output: 32768 })
+  assert.deepEqual(resolveModels([{ id: INKLING }])[INKLING].limit, { context: 262144, output: 32768 })
+})
+
+// NDC serves Inkling at max_model_len 409600 from 2026-11-29; the agent still
+// plans with 262144 and the larger window stays an operator opt-in.
+test("a served 409600 window is capped to the 262144 agent window", () => {
+  const out = resolveModels([{ id: INKLING, max_model_len: 409600 }])
+  assert.equal(out[INKLING].limit.context, 262144)
+  assert.equal(out[INKLING].limit.output, 32768)
 })
 
 // An operator's tighter --max-model-len must still win: agentContext only lowers.

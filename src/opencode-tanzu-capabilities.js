@@ -438,17 +438,26 @@ export const TABLE = {
     options: { temperature: 1.0, top_p: 0.95 },
   },
   // Thinking Machines Inkling 2 Mini, served on NDC by vLLM at max_model_len
-  // 262144 (worker config and the over-limit probe, 2026-11-25). Text + image
-  // in (image input verified through the tile). Tool calling verified in real
-  // opencode runs, including parallel calls.
+  // 409600 (tile change of 2026-11-29; 262144 before, verified by worker
+  // config and the over-limit probe 2026-11-25). Text + image in (image input
+  // verified through the tile). Tool calling verified in real opencode runs,
+  // including parallel calls.
   //
-  // agentContext 131072: the window the agent should PLAN with, deliberately
-  // below what the server accepts. Measured on the worker: decode falls from
-  // 243 tok/s at a 32K context to 152 tok/s at 250K, and "add up eight
-  // scattered entries" falls from 5/5 at 8K to 1/5 at 128K while exact lookups
-  // stay 10/10 out to 250K. Compacting near 112K keeps sessions where the
-  // model still reasons over the whole context. Not yet compared on long real
-  // sessions against running uncompacted.
+  // agentContext 262144: the window the agent should PLAN with, below what
+  // the server accepts. On 2026-11-29 a coding-agent probe with real vLLM
+  // source files read through tool calls (look up a parameter default, name
+  // the file that defines a function, make a multi-step change with the edit
+  // tool) scored flat from 63K to 223K prompt tokens: lookup 10/10, which-file
+  // 10/10, edit 8-10/10 at every size, misses not tied to depth. On a 1M side
+  // port it stayed flat to 899K. What grows with the window is cost: decode
+  // on short agent answers ~200 tok/s at 64K, ~160 at 128K, ~130 at 225K and
+  // 86 at 400K; a cold rebuild of a lost prefix takes ~28 s at 215K and ~80 s
+  // at 400K, during which other streams on the single GPU crawl. So the agent
+  // compacts near 230K, and the full served window is an operator opt-in.
+  // (A synthetic whole-context aggregation test, "add up eight scattered
+  // entries", fell from 5/5 at 8K to 1/5 at 128K on 2026-11-25. The probe
+  // above measures the lookups and edits a coding agent makes, not
+  // aggregation.)
   //
   // output 32768: when the cap is reached while the model is still reasoning
   // the reply comes back EMPTY (finish_reason "length"), so the 4096 unknown-id
@@ -476,8 +485,8 @@ export const TABLE = {
     kind: "chat",
     name: "Inkling-2-Mini (Tanzu)",
     tool_call: true,
-    context: 262144,
-    agentContext: 131072,
+    context: 409600,
+    agentContext: 262144,
     output: 32768,
     modalities: { input: ["text", "image"], output: ["text"] },
     options: { reasoning_effort: "low" },
